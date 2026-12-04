@@ -4,6 +4,8 @@ mod theme;
 use gui::App;
 
 fn main() -> iced::Result {
+    tracing_subscriber::fmt::init();
+
     iced::application("TTS-RS", App::update, App::view)
         .theme(App::theme)
         .window(iced::window::Settings {
