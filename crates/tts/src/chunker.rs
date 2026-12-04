@@ -1,5 +1,3 @@
-/// Splits text into optimal chunks for TTS models, respecting sentence boundaries
-/// and avoiding splitting on common abbreviations.
 pub struct ChunkerConfig {
     pub max_chars: usize,
     pub min_chars: usize,
@@ -33,7 +31,6 @@ pub fn split_into_chunks(text: &str, config: &ChunkerConfig) -> Vec<String> {
                 continue;
             }
 
-            // If a single sentence is longer than max_chars, split it by secondary punctuation
             if sentence.len() > config.max_chars {
                 if !current_chunk.is_empty() {
                     chunks.push(current_chunk.trim().to_string());
@@ -63,7 +60,6 @@ pub fn split_into_chunks(text: &str, config: &ChunkerConfig) -> Vec<String> {
     chunks
 }
 
-/// Splits a paragraph into sentences, checking for common abbreviations.
 pub fn split_sentences(text: &str) -> Vec<String> {
     let mut sentences = Vec::new();
     let mut start = 0;
@@ -74,29 +70,41 @@ pub fn split_sentences(text: &str) -> Vec<String> {
     while i < len {
         let c = chars[i];
         if is_sentence_terminator(c) {
-            // Check for ellipsis (e.g. "...")
             let mut end_punct = i;
             while end_punct + 1 < len && is_sentence_terminator(chars[end_punct + 1]) {
                 end_punct += 1;
             }
 
-            // Check if followed by whitespace or quote or end of text
             let next_idx = end_punct + 1;
-            let followed_by_quote = next_idx < len && (chars[next_idx] == '"' || chars[next_idx] == '”' || chars[next_idx] == '’');
-            let check_idx = if followed_by_quote { next_idx + 1 } else { next_idx };
+            let followed_by_quote = next_idx < len
+                && (chars[next_idx] == '"' || chars[next_idx] == '”' || chars[next_idx] == '’');
+            let check_idx = if followed_by_quote {
+                next_idx + 1
+            } else {
+                next_idx
+            };
 
             let is_boundary = check_idx >= len || chars[check_idx].is_whitespace();
 
             if is_boundary {
-                let slice: String = chars[start..=if followed_by_quote { next_idx } else { end_punct }].iter().collect();
+                let slice: String = chars[start..=if followed_by_quote {
+                    next_idx
+                } else {
+                    end_punct
+                }]
+                    .iter()
+                    .collect();
 
-                // Verify it's not a common abbreviation (like "np.", "dr.", "Mr.")
                 if !is_abbreviation(&slice) {
                     let trimmed = slice.trim().to_string();
                     if !trimmed.is_empty() {
                         sentences.push(trimmed);
                     }
-                    start = if followed_by_quote { next_idx + 1 } else { next_idx };
+                    start = if followed_by_quote {
+                        next_idx + 1
+                    } else {
+                        next_idx
+                    };
                     i = start;
                     continue;
                 }
@@ -125,9 +133,9 @@ fn is_sentence_terminator(c: char) -> bool {
 fn is_abbreviation(text: &str) -> bool {
     let lower = text.trim().to_lowercase();
     const ABBREVIATIONS: &[&str] = &[
-        "np.", "tzn.", "itd.", "itp.", "m.in.", "dr.", "prof.", "ul.", "al.", "pl.",
-        "nr.", "art.", "str.", "godz.", "min.", "sek.", "tys.", "mln.", "mld.",
-        "mr.", "mrs.", "ms.", "dr.", "vs.", "etc.", "e.g.", "i.e.", "approx.",
+        "np.", "tzn.", "itd.", "itp.", "m.in.", "dr.", "prof.", "ul.", "al.", "pl.", "nr.", "art.",
+        "str.", "godz.", "min.", "sek.", "tys.", "mln.", "mld.", "mr.", "mrs.", "ms.", "dr.",
+        "vs.", "etc.", "e.g.", "i.e.", "approx.",
     ];
 
     for abbr in ABBREVIATIONS {
@@ -136,7 +144,6 @@ fn is_abbreviation(text: &str) -> bool {
         }
     }
 
-    // Number followed by a dot (e.g. "1." or "3.14")
     if let Some(last_word) = lower.split_whitespace().last() {
         let without_dot = last_word.trim_end_matches('.');
         if !without_dot.is_empty() && without_dot.chars().all(|c| c.is_ascii_digit()) {
@@ -163,7 +170,6 @@ fn split_long_sentence(sentence: &str, max_chars: usize) -> Vec<String> {
             }
         }
 
-        // Fallback: split on nearest space before max_chars
         let split_at = split_pos.or_else(|| current[..max_chars].rfind(' ').map(|p| p + 1));
 
         match split_at {
@@ -172,7 +178,6 @@ fn split_long_sentence(sentence: &str, max_chars: usize) -> Vec<String> {
                 current = current[pos..].trim();
             }
             _ => {
-                // If no space found, force split at max_chars
                 parts.push(current[..max_chars].trim().to_string());
                 current = current[max_chars..].trim();
             }

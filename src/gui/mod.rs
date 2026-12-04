@@ -9,10 +9,9 @@ use iced::{Element, Task, Theme};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tts_engine::{
-    write_wav_file, AudioPlayer, ComputeDevice, EngineConfig, Language, LocalTtsEngine,
-    ModelFamily, SynthesisParams, SynthesizedAudio,
+    split_into_chunks, write_wav_file, AudioPlayer, ChunkerConfig, ComputeDevice, EngineConfig,
+    Language, LocalTtsEngine, ModelFamily, SynthesisParams, SynthesizedAudio,
 };
-use tts_epub::chunker::{split_into_chunks, ChunkerConfig};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum ModelState {
@@ -26,7 +25,10 @@ pub enum ModelState {
 pub enum SynthesisState {
     #[default]
     Idle,
-    Running { completed: usize, total: usize },
+    Running {
+        completed: usize,
+        total: usize,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -187,8 +189,11 @@ impl App {
             Message::VoiceInstructChanged(val) => {
                 self.voice_instruct_input = val.clone();
                 let trimmed = val.trim().to_string();
-                self.synthesis_params.voice_instruct =
-                    if trimmed.is_empty() { None } else { Some(trimmed) };
+                self.synthesis_params.voice_instruct = if trimmed.is_empty() {
+                    None
+                } else {
+                    Some(trimmed)
+                };
                 Task::none()
             }
             Message::SpeedChanged(speed) => {
@@ -197,9 +202,14 @@ impl App {
             }
             Message::SynthesizeClicked => {
                 let raw_text = self.text_content.text();
-                tracing::info!(text_len = raw_text.len(), model_loaded = self.tts_engine.is_some(), "SynthesizeClicked");
+                tracing::info!(
+                    text_len = raw_text.len(),
+                    model_loaded = self.tts_engine.is_some(),
+                    "SynthesizeClicked"
+                );
                 if raw_text.trim().is_empty() {
-                    self.error_message = Some("Paste or type some text before synthesizing.".to_string());
+                    self.error_message =
+                        Some("Paste or type some text before synthesizing.".to_string());
                     return Task::none();
                 }
                 if self.tts_engine.is_none() {
@@ -306,8 +316,7 @@ impl App {
             Message::WavExported(result) => {
                 match result {
                     Ok(path) => {
-                        self.status_message =
-                            Some(format!("Exported WAV to {}", path.display()));
+                        self.status_message = Some(format!("Exported WAV to {}", path.display()));
                         self.error_message = None;
                     }
                     Err(err) => {

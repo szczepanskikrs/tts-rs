@@ -1,18 +1,12 @@
 use std::fmt;
 use std::io;
 
-/// Unified error type for the local Candle TTS wrapper.
 #[derive(Debug)]
 pub enum TtsError {
-    /// Model failed to load or initialize.
     ModelLoad(String),
-    /// Speech synthesis failed for a text chunk.
     Synthesis(String),
-    /// Requested compute device or feature is unavailable.
     UnsupportedDevice(String),
-    /// Audio encoding, decoding, or playback error.
     Audio(String),
-    /// Filesystem I/O error.
     Io(io::Error),
 }
 

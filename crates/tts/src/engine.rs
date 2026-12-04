@@ -5,7 +5,6 @@ use crate::error::{Result, TtsError};
 use crate::fish::FishSpeechEngine;
 use any_tts::{ModelType, SynthesisRequest, TtsConfig, TtsModel};
 
-/// Progress update emitted while synthesizing multiple text chunks.
 #[derive(Debug, Clone)]
 pub struct SynthesisProgress {
     pub completed: usize,
@@ -18,7 +17,6 @@ enum Backend {
     FishSpeech(FishSpeechEngine),
 }
 
-/// Local Candle-based TTS wrapper around open-source speech models.
 pub struct LocalTtsEngine {
     backend: Backend,
     config: EngineConfig,
@@ -33,7 +31,6 @@ impl std::fmt::Debug for LocalTtsEngine {
 }
 
 impl LocalTtsEngine {
-    /// Loads the configured open-source TTS model into Candle.
     pub fn load(config: EngineConfig) -> Result<Self> {
         if !config.device.is_available() {
             return Err(TtsError::UnsupportedDevice(format!(
@@ -87,7 +84,6 @@ impl LocalTtsEngine {
         }
     }
 
-    /// Synthesizes a single text chunk into raw `f32` PCM audio.
     pub fn synthesize_chunk(
         &self,
         text: &str,
@@ -95,7 +91,9 @@ impl LocalTtsEngine {
     ) -> Result<SynthesizedAudio> {
         let trimmed = text.trim();
         if trimmed.is_empty() {
-            return Err(TtsError::Synthesis("cannot synthesize empty text".to_string()));
+            return Err(TtsError::Synthesis(
+                "cannot synthesize empty text".to_string(),
+            ));
         }
 
         tracing::info!(
@@ -146,7 +144,6 @@ impl LocalTtsEngine {
         Ok(audio)
     }
 
-    /// Synthesizes a sequence of chunks and joins them with a short pause.
     pub fn synthesize_chunks<F>(
         &self,
         chunks: &[String],
@@ -158,7 +155,9 @@ impl LocalTtsEngine {
         F: FnMut(SynthesisProgress),
     {
         if chunks.is_empty() {
-            return Err(TtsError::Synthesis("no text chunks to synthesize".to_string()));
+            return Err(TtsError::Synthesis(
+                "no text chunks to synthesize".to_string(),
+            ));
         }
 
         let total = chunks.len();
@@ -186,7 +185,6 @@ fn map_any_tts_model(family: ModelFamily) -> ModelType {
     }
 }
 
-/// Returns whether the requested compute device is supported in the current build.
 pub const fn is_device_supported(device: ComputeDevice) -> bool {
     device.is_available()
 }

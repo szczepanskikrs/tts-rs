@@ -5,7 +5,6 @@ use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player};
 use std::num::NonZero;
 use std::path::Path;
 
-/// Raw synthesized PCM audio in `f32` mono format.
 #[derive(Debug, Clone)]
 pub struct SynthesizedAudio {
     pub samples: Vec<f32>,
@@ -32,9 +31,10 @@ impl SynthesizedAudio {
     }
 }
 
-/// Concatenates multiple synthesized chunks into a single buffer, inserting
-/// `pause_ms` milliseconds of silence between chunks.
-pub fn concat_with_silence(segments: &[SynthesizedAudio], pause_ms: u32) -> Result<SynthesizedAudio> {
+pub fn concat_with_silence(
+    segments: &[SynthesizedAudio],
+    pause_ms: u32,
+) -> Result<SynthesizedAudio> {
     let first = segments
         .first()
         .ok_or_else(|| TtsError::Audio("no audio segments to concatenate".to_string()))?;
@@ -61,7 +61,6 @@ pub fn concat_with_silence(segments: &[SynthesizedAudio], pause_ms: u32) -> Resu
     Ok(SynthesizedAudio::new(out, sample_rate))
 }
 
-/// Writes synthesized mono `f32` PCM audio to a 16-bit PCM WAV file.
 pub fn write_wav_file(path: &Path, audio: &SynthesizedAudio) -> Result<()> {
     let spec = WavSpec {
         channels: 1,
@@ -88,14 +87,12 @@ pub fn write_wav_file(path: &Path, audio: &SynthesizedAudio) -> Result<()> {
     Ok(())
 }
 
-/// Non-blocking audio playback handle backed by `rodio`.
 pub struct AudioPlayer {
     _sink_handle: MixerDeviceSink,
     player: Player,
 }
 
 impl AudioPlayer {
-    /// Opens the default audio output device and starts playing `audio`.
     pub fn play(audio: &SynthesizedAudio) -> Result<Self> {
         let sample_rate = NonZero::new(audio.sample_rate)
             .ok_or_else(|| TtsError::Audio("sample rate must be non-zero".to_string()))?;
@@ -144,7 +141,6 @@ mod tests {
         let seg1 = SynthesizedAudio::new(vec![0.1, 0.2], 1000);
         let seg2 = SynthesizedAudio::new(vec![0.3, 0.4], 1000);
         let merged = concat_with_silence(&[seg1, seg2], 10).expect("concat should succeed");
-        // 10 ms at 1000 Hz = 10 silence samples
         assert_eq!(merged.samples.len(), 2 + 10 + 2);
         assert_eq!(merged.samples[0], 0.1);
         assert_eq!(merged.samples[2], 0.0);

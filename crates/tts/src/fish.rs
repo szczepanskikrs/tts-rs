@@ -20,7 +20,6 @@ const LM_WEIGHTS_FILE: &str = "model.safetensors";
 const CODEC_WEIGHTS_FILE: &str = "firefly-gan-vq-fsq-8x1024-21hz-generator.safetensors";
 const MAX_NEW_TOKENS: usize = 1792;
 
-/// Native Candle backend for Fish Speech 1.5 (`DualARTransformer` + `FireflyCodec`).
 pub struct FishSpeechEngine {
     lm: Mutex<DualARTransformer>,
     codec: FireflyCodec,
@@ -31,7 +30,6 @@ pub struct FishSpeechEngine {
 }
 
 impl FishSpeechEngine {
-    /// Loads Fish Speech 1.5 weights from `model_path` or downloads them from Hugging Face Hub.
     pub fn load(model_path: Option<&Path>) -> Result<Self> {
         let device = Device::Cpu;
         let dtype = DType::F32;
@@ -44,7 +42,9 @@ impl FishSpeechEngine {
                     .map_err(|e| TtsError::ModelLoad(format!("HF Hub init failed: {e}")))?;
                 api.model(DEFAULT_REPO_ID.to_string())
                     .get(filename)
-                    .map_err(|e| TtsError::ModelLoad(format!("HF Hub fetch '{filename}' failed: {e}")))
+                    .map_err(|e| {
+                        TtsError::ModelLoad(format!("HF Hub fetch '{filename}' failed: {e}"))
+                    })
             }
         };
 
@@ -99,16 +99,21 @@ impl FishSpeechEngine {
         self.sample_rate
     }
 
-    /// Synthesizes text (supports inline tags and multilingual PL/EN) into PCM audio.
     pub fn synthesize(&self, text: &str, voice_instruct: Option<&str>) -> Result<SynthesizedAudio> {
         let chunks = preprocess_text(text);
         if chunks.is_empty() {
-            return Err(TtsError::Synthesis("no text after preprocessing".to_string()));
+            return Err(TtsError::Synthesis(
+                "no text after preprocessing".to_string(),
+            ));
         }
 
         let lm_version = WhichLM::from_model(WhichModel::Fish1_5);
-        let prompt_encoder =
-            PromptEncoder::new(&self.tokenizer, &self.device, self.num_codebooks, lm_version);
+        let prompt_encoder = PromptEncoder::new(
+            &self.tokenizer,
+            &self.device,
+            self.num_codebooks,
+            lm_version,
+        );
 
         let sysprompt = voice_instruct
             .map(str::trim)

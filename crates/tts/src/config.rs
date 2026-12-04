@@ -2,17 +2,12 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::path::PathBuf;
 
-/// Open-source TTS model architectures supported via the Candle backend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ModelFamily {
-    /// OmniVoice (k2-fsa): zero-shot multilingual TTS supporting 600+ languages including Polish and English.
     #[default]
     OmniVoice,
-    /// Fish Speech 1.5 (DualAR + FireflyCodec): multilingual TTS (PL/EN) with expressive inline/prompt control.
     FishSpeech,
-    /// Kokoro-82M: lightweight StyleTTS2 + ISTFTNet model optimized for fast CPU inference (English & select languages).
     Kokoro,
-    /// Qwen3-TTS: multi-codebook language model with voice design and cloning (English & 9 major languages).
     Qwen3Tts,
 }
 
@@ -24,12 +19,10 @@ impl ModelFamily {
         Self::Qwen3Tts,
     ];
 
-    /// Whether the model natively supports Polish text-to-speech out of the box.
     pub const fn supports_polish(self) -> bool {
         matches!(self, Self::OmniVoice | Self::FishSpeech)
     }
 
-    /// Default Hugging Face repository ID for automatic weight download.
     pub const fn default_repo_id(self) -> &'static str {
         match self {
             Self::OmniVoice => "k2-fsa/OmniVoice",
@@ -51,7 +44,6 @@ impl fmt::Display for ModelFamily {
     }
 }
 
-/// Target synthesis language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Language {
     #[default]
@@ -62,7 +54,6 @@ pub enum Language {
 impl Language {
     pub const ALL: &'static [Self] = &[Self::Polish, Self::English];
 
-    /// ISO 639-1 language code passed to the underlying TTS model.
     pub const fn as_code(self) -> &'static str {
         match self {
             Self::Polish => "pl",
@@ -80,15 +71,11 @@ impl fmt::Display for Language {
     }
 }
 
-/// Compute backend for Candle tensor operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ComputeDevice {
-    /// Standard CPU execution (SIMD/BLAS accelerated). Always available.
     #[default]
     Cpu,
-    /// AMD ROCm / HIP backend (reserved; upstream Candle does not ship mainline ROCm yet).
     Rocm,
-    /// NVIDIA CUDA backend (requires `cuda` feature).
     Cuda,
 }
 
@@ -114,13 +101,10 @@ impl fmt::Display for ComputeDevice {
     }
 }
 
-/// Configuration for loading a local TTS model.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EngineConfig {
     pub model: ModelFamily,
     pub device: ComputeDevice,
-    /// Optional local directory containing safetensors/tokenizer weights.
-    /// When `None`, `any-tts` downloads/caches from Hugging Face Hub if `download` feature is enabled.
     pub model_path: Option<PathBuf>,
 }
 
@@ -134,13 +118,10 @@ impl Default for EngineConfig {
     }
 }
 
-/// Per-request synthesis parameters.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SynthesisParams {
     pub language: Language,
-    /// Speaking rate multiplier (1.0 = normal).
     pub speed: f32,
-    /// Optional voice preset or natural-language style prompt (e.g., "warm, calm narrator").
     pub voice_instruct: Option<String>,
 }
 
